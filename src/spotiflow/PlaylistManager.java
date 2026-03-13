@@ -3,11 +3,9 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package spotiflow;
-
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
-
 /**
  *
  * @author gpopo
@@ -57,6 +55,26 @@ public class PlaylistManager {
     public int total() {
         return canciones.size();
     }
+
+    // Si la ruta es absoluta y no existe, busca el archivo en songs/
+    private void corregirRutas() {
+        boolean cambio = false;
+        for (Cancion c : canciones) {
+            String ruta = c.getRutaArchivo();
+            if (ruta == null) continue;
+
+            File f = new File(ruta);
+            if (!f.exists()) {
+                String nombreArchivo = f.getName();
+                File enSongs = new File("songs" + File.separator + nombreArchivo);
+                if (enSongs.exists()) {
+                    c.setRutaArchivo(enSongs.getPath());
+                    cambio = true;
+                }
+            }
+        }
+        if (cambio) guardarEnArchivoBinario();
+    }
     
     @SuppressWarnings("unchecked")
     public void cargarDesdeArchivoBinario() {
@@ -65,6 +83,7 @@ public class PlaylistManager {
         
         try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(archivo))) {
             canciones = (List<Cancion>) ois.readObject();
+            corregirRutas();
         } catch (IOException | ClassNotFoundException e) {
             System.err.println("Error al cargar playlist binaria: " + e.getMessage());
             canciones = new ArrayList<>();
